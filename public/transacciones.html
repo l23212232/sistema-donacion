@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial - LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <nav class="sidebar">
+    <div class="logo-section">
+        <span class="material-icons-round" style="color:var(--primary);">favorite</span>
+        <span>LifeLink</span>
+    </div>
+
+    <a href="/dashboard.html" class="menu-item">
+        <span class="material-icons-round">dashboard</span> Panel General
+    </a>
+    <a href="/receptores.html" class="menu-item">
+        <span class="material-icons-round">person_add</span> Receptores
+    </a>
+    <a href="/donantes.html" class="menu-item">
+        <span class="material-icons-round">medical_services</span> Donantes
+    </a>
+    <a href="/matching.html" class="menu-item">
+        <span class="material-icons-round">compare_arrows</span> Matching IA
+    </a>
+    <a href="/transacciones.html" class="menu-item">
+        <span class="material-icons-round">history</span> Transacciones
+    </a>
+
+    <div style="flex: 1;"></div>
+
+    <a href="/logout" class="menu-item" style="color: #ff5252;">
+        <span class="material-icons-round">logout</span> Cerrar Sesión
+    </a>
+</nav>
+
+        <main class="main-content">
+            
+            <header class="top-header">
+                <div>
+                    <h1 style="margin: 0; font-size: 1.8rem;">Historial de Transacciones</h1>
+                    <p style="color: var(--text-sec); margin: 5px 0 0 0;">Auditoría de asignaciones y trasplantes.</p>
+                </div>
+                <button onclick="window.print()" class="btn-neon" style="width:auto; padding:8px 20px; font-size:0.8rem;">
+                    <span class="material-icons-round" style="font-size:1.1rem; vertical-align:middle;">print</span> Imprimir Reporte
+                </button>
+            </header>
+
+            <div class="table-container" style="margin-top: 30px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+                    <h3>Bitácora de Asignaciones</h3>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Transacción</th>
+                            <th>Fecha</th>
+                            <th>Paciente Receptor</th>
+                            <th>Órgano Asignado</th>
+                            <th>Origen</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaTransacciones">
+                        <tr><td colspan="6" style="text-align:center; color:#777;">Cargando historial...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        async function cargarHistorial() {
+            const res = await fetch('/api/transacciones-list');
+            const data = await res.json();
+            const tbody = document.getElementById('tablaTransacciones');
+            
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px;">No se han registrado trasplantes aún.</td></tr>';
+                return;
+            }
+
+            data.forEach(t => {
+                // Formatear fecha bonita
+                const fecha = new Date(t.fecha_asignacion).toLocaleString('es-MX', { 
+                    year: 'numeric', month: 'long', day: 'numeric', 
+                    hour: '2-digit', minute: '2-digit' 
+                });
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="color:#aaa;">#${t.id.toString().padStart(4, '0')}</td>
+                        <td>${fecha}</td>
+                        <td>
+                            <div style="font-weight:bold;">${t.receptor}</div>
+                            <small style="color:#aaa;">Sangre: ${t.tipo_sangre}</small>
+                        </td>
+                        <td style="color:var(--primary); font-weight:bold;">${t.organo_tipo}</td>
+                        <td>
+                            <div>${t.ubicacion}</div>
+                            <small style="color:#aaa;">ID Donante: ${t.donante_info}</small>
+                        </td>
+                        <td>
+                            <span class="badge" style="background:rgba(76, 175, 80, 0.2); color:#4caf50; border:1px solid #4caf50;">
+                                ${t.estado_final.toUpperCase()}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        cargarHistorial();
+    </script>
+
+    <style>
+        @media print {
+            .sidebar, .btn-neon { display: none; }
+            .dashboard-container { background: white; color: black; display: block; height: auto; }
+            .main-content { padding: 0; }
+            table { color: black; border: 1px solid #ddd; }
+            th { color: black; border-bottom: 2px solid #000; }
+            td { border-bottom: 1px solid #ddd; }
+            .stat-card, .table-container { border: none; background: none; }
+        }
+    </style>
+
+</body>
+</html>

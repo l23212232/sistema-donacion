@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receptores - LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <nav class="sidebar">
+    <div class="logo-section">
+        <span class="material-icons-round" style="color:var(--primary);">favorite</span>
+        <span>LifeLink</span>
+    </div>
+
+    <a href="/dashboard.html" class="menu-item">
+        <span class="material-icons-round">dashboard</span> Panel General
+    </a>
+    <a href="/receptores.html" class="menu-item">
+        <span class="material-icons-round">person_add</span> Receptores
+    </a>
+    <a href="/donantes.html" class="menu-item">
+        <span class="material-icons-round">medical_services</span> Donantes
+    </a>
+    <a href="/matching.html" class="menu-item">
+        <span class="material-icons-round">compare_arrows</span> Matching IA
+    </a>
+    <a href="/transacciones.html" class="menu-item">
+        <span class="material-icons-round">history</span> Transacciones
+    </a>
+
+    <div style="flex: 1;"></div>
+
+    <a href="/logout" class="menu-item" style="color: #ff5252;">
+        <span class="material-icons-round">logout</span> Cerrar Sesión
+    </a>
+</nav>
+
+        <main class="main-content">
+            
+            <header class="top-header">
+                <div>
+                    <h1 style="margin: 0; font-size: 1.8rem;">Gestión de Receptores</h1>
+                    <p style="color: var(--text-sec); margin: 5px 0 0 0;">Pacientes en lista de espera.</p>
+                </div>
+            </header>
+
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+                
+                <div class="stat-card" style="display: block;">
+                    <h3 style="margin-top: 0; color: var(--primary);">Nuevo Paciente</h3>
+                    
+                    <form id="formReceptor" enctype="multipart/form-data">
+                        
+                        <label style="color:#aaa; font-size:0.8rem;">Nombre Completo</label>
+                        <input type="text" name="nombre" class="glass-input" required style="margin-bottom:10px;">
+
+                        <div style="display: flex; gap: 10px;">
+                            <div style="flex:1;">
+                                <label style="color:#aaa; font-size:0.8rem;">Edad</label>
+                                <input type="number" name="edad" class="glass-input" required style="margin-bottom:10px;">
+                            </div>
+                            <div style="flex:1;">
+                                <label style="color:#aaa; font-size:0.8rem;">Sangre</label>
+                                <select name="sangre" class="glass-input" style="margin-bottom:10px; background:#000;">
+                                    <option value="O+">O+</option><option value="O-">O-</option>
+                                    <option value="A+">A+</option><option value="A-">A-</option>
+                                    <option value="B+">B+</option><option value="B-">B-</option>
+                                    <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label style="color:#aaa; font-size:0.8rem;">Órgano Requerido</label>
+                        <select name="organo" class="glass-input" required style="margin-bottom:10px; background:#000;">
+                            <option value="Riñón">Riñón</option>
+                            <option value="Hígado">Hígado</option>
+                            <option value="Corazón">Corazón</option>
+                            <option value="Pulmón">Pulmón</option>
+                            <option value="Páncreas">Páncreas</option>
+                        </select>
+
+                        <label style="color:#aaa; font-size:0.8rem;">Datos HLA (Compatibilidad)</label>
+                        <input type="text" name="hla" class="glass-input" placeholder="Ej: A2, B44" style="margin-bottom:10px;">
+
+                        <label style="color:#aaa; font-size:0.8rem;">Nivel de Urgencia (1-5)</label>
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                            <input type="range" name="urgencia" min="1" max="5" value="1" oninput="this.nextElementSibling.value = this.value" style="flex:1;">
+                            <output style="color:var(--primary); font-weight:bold;">1</output>
+                        </div>
+
+                        <label style="color:#aaa; font-size:0.8rem;">Historial Médico (PDF)</label>
+                        <input type="file" name="historial" accept=".pdf" style="color:white; font-size:0.8rem;">
+
+                        <button type="submit" class="btn-neon" style="margin-top: 20px;">GUARDAR PACIENTE</button>
+                    </form>
+                </div>
+
+                <div class="table-container">
+                    <h3 style="margin: 0 0 20px 0;">Lista de Espera Actual</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Urgencia</th>
+                                <th>Paciente</th>
+                                <th>Órgano</th>
+                                <th>Sangre</th>
+                                <th>Expediente</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaPacientes">
+                            <tr><td colspan="5" style="text-align:center; color:#777;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 1. Enviar Formulario
+        document.getElementById('formReceptor').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            const res = await fetch('/api/receptores', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                alert('Paciente registrado exitosamente');
+                e.target.reset();
+                cargarPacientes();
+            } else {
+                alert('Error al registrar');
+            }
+        });
+
+        // 2. Cargar Tabla
+        async function cargarPacientes() {
+            const res = await fetch('/api/receptores-list');
+            const pacientes = await res.json();
+            const tbody = document.getElementById('tablaPacientes');
+            tbody.innerHTML = '';
+
+            pacientes.forEach(p => {
+                // Colores para la urgencia
+                let color = '#4caf50'; // Verde
+                if(p.nivel_urgencia >= 3) color = '#ff9800'; // Naranja
+                if(p.nivel_urgencia == 5) color = '#f44336'; // Rojo
+
+                const btnPDF = p.historial_pdf 
+                    ? `<a href="${p.historial_pdf}" target="_blank" style="color:var(--primary); text-decoration:none; display:flex; align-items:center; justify-content:center; gap:5px;"><span class="material-icons-round" style="font-size:1.2rem;">picture_as_pdf</span> Ver</a>` 
+                    : '<span style="color:#555;">-</span>';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><span class="badge" style="background:${color}20; color:${color}; font-weight:bold;">Nivel ${p.nivel_urgencia}</span></td>
+                        <td>
+                            <div style="font-weight:bold;">${p.nombre_completo}</div>
+                            <div style="font-size:0.8rem; color:#aaa;">${p.edad} años</div>
+                        </td>
+                        <td>${p.organo_requerido}</td>
+                        <td>${p.tipo_sangre}</td>
+                        <td style="text-align:center;">${btnPDF}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        cargarPacientes();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Matching IA - LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <nav class="sidebar">
+    <div class="logo-section">
+        <span class="material-icons-round" style="color:var(--primary);">favorite</span>
+        <span>LifeLink</span>
+    </div>
+
+    <a href="/dashboard.html" class="menu-item">
+        <span class="material-icons-round">dashboard</span> Panel General
+    </a>
+    <a href="/receptores.html" class="menu-item">
+        <span class="material-icons-round">person_add</span> Receptores
+    </a>
+    <a href="/donantes.html" class="menu-item">
+        <span class="material-icons-round">medical_services</span> Donantes
+    </a>
+    <a href="/matching.html" class="menu-item">
+        <span class="material-icons-round">compare_arrows</span> Matching IA
+    </a>
+    <a href="/transacciones.html" class="menu-item">
+        <span class="material-icons-round">history</span> Transacciones
+    </a>
+
+    <div style="flex: 1;"></div>
+
+    <a href="/logout" class="menu-item" style="color: #ff5252;">
+        <span class="material-icons-round">logout</span> Cerrar Sesión
+    </a>
+</nav>
+        
+        <main class="main-content">
+            <h1>Algoritmo de Asignación</h1>
+            <p style="color:#aaa;">Selecciona un órgano disponible para buscar compatibilidad.</p>
+
+            <div style="display:grid; grid-template-columns: 1fr 2fr; gap:30px; margin-top:20px;">
+                
+                <div class="table-container">
+                    <h3>1. Órganos Disponibles</h3>
+                    <div id="listaOrganos">Cargando...</div>
+                </div>
+
+                <div class="stat-card" style="display:block; min-height:400px;">
+                    <h3>2. Mejores Candidatos (IA Score)</h3>
+                    <div id="resultadosMatch" style="text-align:center; color:#777; margin-top:50px;">
+                        <span class="material-icons-round" style="font-size:3rem;">science</span>
+                        <p>Selecciona un órgano para correr el algoritmo</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 1. Cargar Órganos
+        async function cargarOrganos() {
+            const res = await fetch('/api/organos-list');
+            const data = await res.json();
+            
+            document.getElementById('listaOrganos').innerHTML = data.map(o => `
+                <div onclick="correrMatch(${o.id})" style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-bottom:10px; cursor:pointer; border:1px solid #333; transition:0.3s;" onmouseover="this.style.background='rgba(79,195,247,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                    <div style="color:var(--primary); font-weight:bold;">${o.organo_tipo} (${o.tipo_sangre})</div>
+                    <div style="font-size:0.8rem; color:#aaa;">Ubicación: ${o.ubicacion}</div>
+                    <div style="font-size:0.8rem; color:#aaa;">HLA: ${o.hla_datos}</div>
+                </div>
+            `).join('');
+        }
+
+        // 2. Correr Algoritmo
+        async function correrMatch(organoId) {
+            document.getElementById('resultadosMatch').innerHTML = 'Calculando compatibilidad...';
+            
+            const res = await fetch(`/api/matching/candidatos/${organoId}`);
+            const { organo, candidatos } = await res.json();
+
+            if(candidatos.length === 0) {
+                document.getElementById('resultadosMatch').innerHTML = '<p>No hay pacientes compatibles encontrados.</p>';
+                return;
+            }
+
+            document.getElementById('resultadosMatch').innerHTML = candidatos.map((c, index) => `
+                <div style="background:${index===0 ? 'rgba(76,175,80,0.1)' : 'rgba(255,255,255,0.05)'}; padding:20px; border-radius:15px; margin-bottom:15px; border:1px solid ${index===0 ? '#4caf50' : '#333'}; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-size:1.2rem; font-weight:bold;">${c.nombre_completo}</div>
+                        <div style="font-size:0.9rem; color:#aaa;">Sangre: ${c.tipo_sangre} | Urgencia: ${c.nivel_urgencia}</div>
+                        <div style="color:var(--primary); font-size:0.8rem;">HLA Match: ${c.hla_compatibilidad}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:1.5rem; font-weight:bold; color:${index===0 ? '#4caf50' : '#fff'};">${c.score} Pts</div>
+                        <button onclick="asignar(${organo.id}, ${c.id})" class="btn-neon" style="padding:5px 15px; font-size:0.8rem; margin-top:5px; background:${index===0 ? '#4caf50' : '#333'};">ASIGNAR</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 3. Confirmar Asignación
+        async function asignar(organoId, receptorId) {
+            if(!confirm('¿Estás seguro de realizar este trasplante? Esta acción es irreversible.')) return;
+            
+            const res = await fetch('/api/matching/confirmar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ organoId, receptorId })
+            });
+
+            if(res.ok) {
+                alert('¡Trasplante Asignado Exitosamente!');
+                location.reload();
+            } else {
+                alert('Error en la transacción');
+            }
+        }
+
+        cargarOrganos();
+    </script>
+</body>
+</html>

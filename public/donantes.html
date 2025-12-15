@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donantes - LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <nav class="sidebar">
+    <div class="logo-section">
+        <span class="material-icons-round" style="color:var(--primary);">favorite</span>
+        <span>LifeLink</span>
+    </div>
+
+    <a href="/dashboard.html" class="menu-item">
+        <span class="material-icons-round">dashboard</span> Panel General
+    </a>
+    <a href="/receptores.html" class="menu-item">
+        <span class="material-icons-round">person_add</span> Receptores
+    </a>
+    <a href="/donantes.html" class="menu-item">
+        <span class="material-icons-round">medical_services</span> Donantes
+    </a>
+    <a href="/matching.html" class="menu-item">
+        <span class="material-icons-round">compare_arrows</span> Matching IA
+    </a>
+    <a href="/transacciones.html" class="menu-item">
+        <span class="material-icons-round">history</span> Transacciones
+    </a>
+
+    <div style="flex: 1;"></div>
+
+    <a href="/logout" class="menu-item" style="color: #ff5252;">
+        <span class="material-icons-round">logout</span> Cerrar Sesión
+    </a>
+</nav>
+        
+        <main class="main-content">
+            
+            <header class="top-header">
+                <div>
+                    <h1 style="margin: 0; font-size: 1.8rem;">Gestión de Donaciones</h1>
+                    <p style="color: var(--text-sec); margin: 5px 0 0 0;">Registro de órganos disponibles.</p>
+                </div>
+            </header>
+
+            <div style="display:grid; grid-template-columns:1fr 2fr; gap:30px;">
+                
+                <div class="stat-card" style="display:block;">
+                    <h3 style="margin-top:0; color:var(--primary);">Nuevo Órgano</h3>
+                    
+                    <form id="formOrgano">
+                        
+                        <label style="color:#aaa; font-size:0.8rem;">Tipo de Órgano</label>
+                        <select name="organo" class="glass-input" required style="background:#000; margin-bottom:10px;">
+                            <option value="Riñón">Riñón</option>
+                            <option value="Hígado">Hígado</option>
+                            <option value="Corazón">Corazón</option>
+                            <option value="Pulmón">Pulmón</option>
+                            <option value="Páncreas">Páncreas</option>
+                        </select>
+
+                        <label style="color:#aaa; font-size:0.8rem;">Tipo de Sangre</label>
+                        <select name="sangre" class="glass-input" required style="background:#000; margin-bottom:10px;">
+                            <option value="O+">O+</option><option value="O-">O-</option>
+                            <option value="A+">A+</option><option value="A-">A-</option>
+                            <option value="B+">B+</option><option value="B-">B-</option>
+                            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+
+                        <label style="color:#aaa; font-size:0.8rem;">Datos HLA (Compatibilidad)</label>
+                        <input type="text" name="hla" class="glass-input" placeholder="Ej: A2, B44" required style="margin-bottom:10px;">
+                        
+                        <label style="color:#aaa; font-size:0.8rem;">Hospital / Ubicación</label>
+                        <input type="text" name="ubicacion" class="glass-input" placeholder="Hospital de Origen" required style="margin-bottom:10px;">
+                        
+                        <label style="color:#aaa; font-size:0.8rem;">Código Donante (Anónimo)</label>
+                        <input type="text" name="donante" class="glass-input" placeholder="Código interno" required>
+
+                        <button type="submit" class="btn-neon" style="margin-top:20px;">REGISTRAR ÓRGANO</button>
+                    </form>
+                </div>
+
+                <div class="table-container">
+                    <h3 style="margin: 0 0 20px 0;">Órganos Disponibles</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Órgano</th>
+                                <th>Sangre</th>
+                                <th>Datos HLA</th>
+                                <th>Ubicación</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaOrganos">
+                            <tr><td colspan="5" style="text-align:center; color:#777;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 1. Enviar Formulario
+        document.getElementById('formOrgano').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Convertir FormData a JSON
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+
+            const res = await fetch('/api/organos', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data) 
+            });
+
+            if(res.ok) { 
+                alert('Órgano registrado correctamente'); 
+                cargar(); 
+                e.target.reset(); 
+            } else {
+                alert('Error al registrar');
+            }
+        });
+
+        // 2. Cargar Tabla
+        async function cargar() {
+            const res = await fetch('/api/organos-list');
+            const data = await res.json();
+            
+            const tbody = document.getElementById('tablaOrganos');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#777;">No hay órganos disponibles</td></tr>';
+                return;
+            }
+
+            data.forEach(o => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <div style="color:var(--primary); font-weight:bold;">${o.organo_tipo}</div>
+                            <small style="color:#aaa;">${o.donante_info}</small>
+                        </td>
+                        <td><span class="badge" style="background:rgba(255,255,255,0.1);">${o.tipo_sangre}</span></td>
+                        <td><small>${o.hla_datos}</small></td>
+                        <td>${o.ubicacion}</td>
+                        <td>${new Date(o.fecha_disponibilidad).toLocaleDateString()}</td>
+                    </tr>`;
+            });
+        }
+
+        cargar();
+    </script>
+</body>
+</html>

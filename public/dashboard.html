@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <nav class="sidebar">
+    <div class="logo-section">
+        <span class="material-icons-round" style="color:var(--primary);">favorite</span>
+        <span>LifeLink</span>
+    </div>
+
+    <a href="/dashboard.html" class="menu-item">
+        <span class="material-icons-round">dashboard</span> Panel General
+    </a>
+    <a href="/receptores.html" class="menu-item">
+        <span class="material-icons-round">person_add</span> Receptores
+    </a>
+    <a href="/donantes.html" class="menu-item">
+        <span class="material-icons-round">medical_services</span> Donantes
+    </a>
+    <a href="/matching.html" class="menu-item">
+        <span class="material-icons-round">compare_arrows</span> Matching IA
+    </a>
+    <a href="/transacciones.html" class="menu-item">
+        <span class="material-icons-round">history</span> Transacciones
+    </a>
+
+    <div style="flex: 1;"></div>
+
+    <a href="/logout" class="menu-item" style="color: #ff5252;">
+        <span class="material-icons-round">logout</span> Cerrar Sesión
+    </a>
+</nav>
+
+        <main class="main-content">
+            
+            <header class="top-header">
+                <div>
+                    <h1 style="margin: 0; font-size: 1.8rem;">Resumen Clínico</h1>
+                    <p style="color: var(--text-sec); margin: 5px 0 0 0;">Bienvenido al sistema de gestión.</p>
+                </div>
+
+                <div class="user-profile">
+                    <div style="text-align: right; margin-right: 10px;">
+                        <div id="user-name" style="font-weight: bold; font-size: 0.9rem;">Cargando...</div>
+                        <div id="user-role" style="font-size: 0.75rem; color: var(--text-sec); text-transform: uppercase;">...</div>
+                    </div>
+                    <span class="material-icons-round" style="font-size: 2.5rem; color: var(--text-sec);">account_circle</span>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon icon-blue">
+                        <span class="material-icons-round">accessibility_new</span>
+                    </div>
+                    <div>
+                        <h3 id="num-pacientes" style="margin: 0; font-size: 2rem;">...</h3>
+                        <span style="color: var(--text-sec);">Pacientes en Espera</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon icon-purple">
+                        <span class="material-icons-round">volunteer_activism</span>
+                    </div>
+                    <div>
+                        <h3 id="num-organos" style="margin: 0; font-size: 2rem;">...</h3>
+                        <span style="color: var(--text-sec);">Órganos Disponibles</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon icon-green">
+                        <span class="material-icons-round">check_circle</span>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0; font-size: 2rem;">0</h3>
+                        <span style="color: var(--text-sec);">Match Exitosos (Mes)</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon icon-red">
+                        <span class="material-icons-round">warning</span>
+                    </div>
+                    <div>
+                        <h3 id="num-criticos" style="margin: 0; font-size: 2rem;">...</h3>
+                        <span style="color: var(--text-sec);">Urgencia Crítica</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3 style="margin: 0;">Actividad Reciente</h3>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Paciente</th>
+                            <th>Tipo Sangre</th>
+                            <th>Órgano</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaReciente">
+                        <tr><td colspan="5" style="text-align:center; color:#777;">Cargando datos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // 1. Cargar Datos del Usuario (Sesión)
+        fetch('/api/session')
+            .then(res => res.json())
+            .then(user => {
+                document.getElementById('user-name').textContent = user.nombre_completo || user.username;
+                document.getElementById('user-role').textContent = user.rol;
+            })
+            .catch(() => window.location.href = '/');
+
+        // 2. Cargar Estadísticas Reales
+        async function cargarEstadisticas() {
+            // Obtener Pacientes
+            const resPacientes = await fetch('/api/receptores-list');
+            const pacientes = await resPacientes.json();
+            
+            // Actualizar contador Pacientes
+            document.getElementById('num-pacientes').innerText = pacientes.length;
+
+            // Actualizar contador Críticos (Nivel 5)
+            const criticos = pacientes.filter(p => p.nivel_urgencia == 5).length;
+            document.getElementById('num-criticos').innerText = criticos;
+
+            // Obtener Órganos
+            const resOrganos = await fetch('/api/organos-list');
+            const organos = await resOrganos.json();
+            
+            // Actualizar contador Órganos
+            document.getElementById('num-organos').innerText = organos.length;
+
+            // Llenar tabla de actividad reciente (primeros 3 pacientes)
+            const tbody = document.getElementById('tablaReciente');
+            tbody.innerHTML = '';
+            
+            pacientes.slice(0, 3).forEach(p => {
+                let badgeClass = p.estado === 'en_espera' ? 'badge-wait' : 'badge-match';
+                let badgeText = p.estado === 'en_espera' ? 'En Espera' : p.estado;
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.nombre_completo}</td>
+                        <td>${p.tipo_sangre}</td>
+                        <td>${p.organo_requerido}</td>
+                        <td><span class="badge" style="background:rgba(255, 152, 0, 0.2); color:#ff9800;">${badgeText}</span></td>
+                        <td><span class="material-icons-round" style="cursor:pointer; color:var(--primary);">visibility</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        cargarEstadisticas();
+    </script>
+
+</body>
+</html>

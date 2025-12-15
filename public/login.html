@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso LifeLink</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Round" rel="stylesheet">
+</head>
+<body class="login-body">
+    <div class="glass-card">
+        <div style="font-size: 3rem; margin-bottom: 10px;">🫀</div>
+        <h1 style="margin:0;">Bienvenido</h1>
+        <p style="color:#b0bec5;">Sistema de Gestión de Órganos</p>
+        <form action="/login" method="POST">
+            <div class="input-group">
+                <input type="text" name="username" class="glass-input" placeholder="Usuario" required autocomplete="off">
+            </div>
+            <div class="input-group">
+                <input type="password" name="password" class="glass-input" placeholder="Contraseña" required>
+            </div>
+            <label style="display:flex; align-items:center; font-size:0.8rem; color:#aaa; margin-bottom:15px;">
+                <input type="checkbox" name="remember" style="margin-right:8px;"> Recordarme
+            </label>
+            <button type="submit" class="btn-neon">INGRESAR</button>
+        </form>
+        <div style="margin-top:20px; font-size:0.8rem; color:#aaa;">
+            ¿No tienes cuenta? <a href="/registro.html" style="color:#4fc3f7;">Regístrate</a>
+        </div>
+    </div>
+</body>
+</html>
